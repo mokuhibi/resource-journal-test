@@ -73,7 +73,7 @@ const SummaryExtras=(()=>{
  function periodCaption(period){if(!period)return '保存済みのすべての記録';const days=Math.round((Date.parse(period[1])-Date.parse(period[0]))/86400000);return days===1?C.displayDate(period[0]):days+'日分の獲得数(04:00切替)';}
  function recordSummary(){
   const date=recordDate();if(!Number.isFinite(date.getTime()))return;
-  const day=C.gameDay(date),period=C.range('day',day),root=$('today-total'),wasOpen=root.querySelector('details')?.open||false;const heading=el('small',day===C.gameDay(new Date())?'今日の記録':'選択日の記録');if(C.localInput(date).slice(0,10)!==day)heading.append(el('span','集計日：'+C.displayDate(day)+'(04:00切替)','record-day-note'));root.replaceChildren(heading);
+  const day=C.gameDay(date),period=C.range('day',day),root=$('today-total'),wasOpen=root.querySelector('details')?.open||false;const heading=el('small',day===C.gameDay(new Date())?'今日の記録':'選択日の記録');root.replaceChildren(heading);
   const candy=el('div',undefined,'daily-resource'),shard=el('div',undefined,'daily-resource');
   totals(candy,candyRecords(allCandyRecords()).filter(r=>C.inRange(r,period)),'アメ',true,key=>candySourceVisible(key));
   const records=ShardUI.summaryRecords().filter(r=>C.inRange(r,period)),total=C.sum(records);shard.dataset.digits=String(Math.min(7,String(Math.trunc(Math.abs(total))).length));

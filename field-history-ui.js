@@ -2,16 +2,15 @@
 const FieldHistoryUI=(()=>{
  let selected='',start='',editing=null,body=null,ready=false,manualDay='',manualField='';
  const stamp=date=>Number.isFinite(date.getTime())?C.localInput(date):'';
- function context(date=recordDate()){const key=stamp(date);if(!key)return {field:'',status:'missing',confirmed:false};return manualDay===C.gameDay(date)?{field:manualField,status:'manual',confirmed:false}:FieldHistory.inherited(state,date);}
+ function context(date=recordDate()){const key=stamp(date);if(!key)return {field:'',status:'missing',confirmed:false};const day=C.gameDay(date);if(manualDay===day)return {field:manualField,status:'manual',confirmed:false};const selected=state.settings?.recordFieldSelection;if(day===C.gameDay(new Date())&&(selected===''||FieldHistory.fields.includes(selected)))return {field:selected,status:'manual',confirmed:false};return FieldHistory.inherited(state,date);}
  function field(date=recordDate()){return context(date).field;}
  function saved(){manualDay='';manualField='';}
  function select(value,aria){const input=el('select');input.setAttribute('aria-label',aria);input.add(new Option('フィールドを選択',''));for(const f of FieldHistory.definitions)input.add(new Option(f.name,f.id));if(value&&!FieldHistory.fields.includes(value))input.add(new Option(value,value));input.value=value||'';return input;}
  function sync(){
   if(!ready)return;const root=$('record-field-row'),date=recordDate(),day=Number.isFinite(date.getTime())?C.gameDay(date):'';if(manualDay&&manualDay!==day){manualDay='';manualField='';}const value=context(date);root.replaceChildren();
   const choice=select(value.field,'記録フィールド');choice.id='record-field';choice.className='record-event-field';const colors=FieldHistory.labelColors(value.field);if(value.field){choice.style.backgroundColor=colors.background;choice.style.color=colors.color;}root.append(choice);
-  const hint=$('record-field-hint');hint.replaceChildren();hint.hidden=value.confirmed===true||value.status==='inherited';hint.style.display=hint.hidden?'none':'';
-  if(!hint.hidden)hint.append(el('small',value.field?'記録するまで保存されません':'フィールドを選択'));
-  choice.onchange=()=>{manualDay=day;manualField=choice.value;sync();render();};
+  const hint=$('record-field-hint');hint.replaceChildren();hint.hidden=true;hint.style.display='none';
+  choice.onchange=async()=>{const field=choice.value;if(await commit({...state,settings:{...state.settings,recordFieldSelection:field}},null,false,true)){manualDay=day;manualField=field;sync();render();}else sync();};
  }
 
  function showHistory(root){body=root;if(!selected){selected=C.gameDay(new Date());start=selected.slice(0,7)+'-01';}render();}
