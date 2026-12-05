@@ -16,7 +16,7 @@ const SkillActions=(()=>{
   // ミュウの追加アメは通常発動と同じ個数データを使用する。
   return {candy:sources.some(q=>['ミュウ','デリバード'].includes(q.species))||keys.includes('metronome'),shards:keys.some(k=>['dream_shard_s','aura_sphere','super_luck','metronome'].includes(k))};
  }
- const eventSkill=(actor,source=null,date=recordDate())=>typeof EventEffects==='undefined'?{effectiveLevel:Math.min(C.recordProfile(actor).skillLevel,SK.copyCap(source||actor)||C.skillCap(actor.species)),boost:0,bonuses:[]}:EventEffects.skill(actor,EventEffects.recordDay(date),source,undefined,EventEffects.recordField(EventEffects.recordDay(date),date));
+ const eventSkill=(actor,source=null,date=recordDate())=>typeof EventEffects==='undefined'?{effectiveLevel:Math.min(C.recordProfile(actor).skillLevel,SK.copyCap(source||actor)||C.skillCap(actor.species)),boost:0,bonuses:[]}:EventEffects.skill(actor,EventEffects.recordDay(date),source,undefined,EventEffects.recordField(EventEffects.recordDay(date),date),date);
  const shardAmounts=(kind,actor,source,date=recordDate())=>C.shardAmounts(kind,eventSkill(actor,source,date).effectiveLevel).map(n=>typeof EventEffects==='undefined'?n:EventEffects.shards(n,actor,C.gameDay(date)).amount);
  const copiedMewAmounts=(actor,source,date=recordDate())=>{const level=eventSkill(actor,source,date).effectiveLevel;if(!Number.isInteger(level)||level<1||level>C.skillCap('ミュウ'))return null;const amounts=C.mewAmounts(level);return Array.isArray(amounts)&&amounts.length&&amounts.every(n=>Number.isSafeInteger(n)&&n>0)?amounts:null;};
  function effect(source){

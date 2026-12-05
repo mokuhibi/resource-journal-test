@@ -18,6 +18,11 @@ const SleepPickups=(()=>{
    const announced=standardData?e?.announcedPokemon:undefined;
    if(announced!==undefined&&(!announced||typeof announced!=='object'||Array.isArray(announced)||Object.entries(announced).some(([name,at])=>(!Array.isArray(e.pokemon)||!e.pokemon.includes(name))||typeof at!=='string'||!Number.isFinite(Date.parse(at))||eventDay(at)<e.start||eventDay(at)>e.end)))throw Error('発表済みポケモンの出現開始日時');
    if(!e||typeof e.id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(e.id)||ids.has(e.id)||typeof e.name!=='string'||!e.name.trim()||e.name.length>100||!validDay(e.start)||!validDay(e.end)||e.start>e.end||!Array.isArray(e.fields)||!e.fields.length||new Set(e.fields).size!==e.fields.length||e.fields.some(f=>f!=='*'&&!fields.includes(f))||e.fields.includes('*')&&e.fields.length!==1||!Array.isArray(e.pokemon)||(!e.pokemon.length&&!e.skillBonuses?.length&&!e.shardBonuses?.length&&!e.candyBonuses?.length)||new Set(e.pokemon).size!==e.pokemon.length||e.pokemon.some(n=>!Object.hasOwn(map,n)&&!Object.hasOwn(announced||{},n)))throw Error('ピックアップイベントの内容を確認してください。');const checkTiers=tiers=>{if(!tiers||typeof tiers!=='object'||Array.isArray(tiers)||Object.entries(tiers).some(([key,xs])=>!tierKeys.includes(key)||!Array.isArray(xs)||xs.some(n=>!e.pokemon.includes(n)))||new Set(Object.values(tiers).flat()).size!==Object.values(tiers).flat().length)throw Error('ピックアップ区分');};
+   if(e.skillSpecialtyBonus!==undefined){
+    const b=e.skillSpecialtyBonus;
+    if(!standardData||!b||!['berry','ingredient','skill','all'].includes(b.specialty)||!Number.isFinite(b.triggerMultiplier)||b.triggerMultiplier<=1||
+       !Number.isInteger(b.levelBoost)||b.levelBoost<1||b.levelBoost>7||b.capped!==true||typeof b.firstActivationMayBeUnboosted!=='boolean')throw Error('とくいなもの別メインスキル補正');
+   }
    if(e.tiers!==undefined)checkTiers(e.tiers);
    if(e.fieldPokemon!==undefined&&(!e.fieldPokemon||typeof e.fieldPokemon!=='object'||Array.isArray(e.fieldPokemon)||Object.keys(e.fieldPokemon).some(f=>!fields.includes(f))||Object.values(e.fieldPokemon).some(xs=>!Array.isArray(xs)||new Set(xs).size!==xs.length||xs.some(n=>!e.pokemon.includes(n)))))throw Error('フィールド別ピックアップ');
    if(e.dailyTiers!==undefined){if(!Array.isArray(e.dailyTiers)||e.dailyTiers.length>1000||new Set(e.dailyTiers.map(x=>x?.date)).size!==e.dailyTiers.length)throw Error('日別ピックアップ');for(const entry of e.dailyTiers){if(!entry||!validDay(entry.date)||entry.date<e.start||entry.date>e.end)throw Error('日別ピックアップの日付');checkTiers(entry.tiers);const members=[...Object.values(e.tiers||{}).flat(),...Object.values(entry.tiers).flat()];if(new Set(members).size!==members.length)throw Error('日別ピックアップの重複');}}
@@ -32,10 +37,12 @@ const SleepPickups=(()=>{
  function tiersFor(event,value){const tiers={};for(const source of [event.tiers||{},event.dailyTiers?.find(x=>x.date===eventDay(value))?.tiers||{}])for(const [key,xs] of Object.entries(source))tiers[key]=[...(tiers[key]||[]),...xs];return tiers;}
  function eventMembers(e,day,field,number){
   if(e.firstResearchOnly&&number===2)return [];
-  const exact=typeof day==='string'&&day.includes('T')||day instanceof Date||typeof day==='number';
   if(e.pokemonReleaseAt&&typeof day==='string'&&day.includes('T')&&Date.parse(day)<Date.parse(e.pokemonReleaseAt))return [];
   const members=e.dailyTiers?Object.values(tiersFor(e,day)).flat():e.pokemon;
-  return members.filter(n=>(!field||!e.fieldPokemon||e.fieldPokemon[field]?.includes(n))&&(!exact||!Object.hasOwn(e.announcedPokemon||{},n)||new Date(day)>=new Date(e.announcedPokemon[n])));
+  // 日付だけの入力では出現開始日の時刻を確定できないため、次の睡眠日から候補にする。
+  const earliest=validDay(day)?Date.parse(day+'T04:00:00+09:00'):new Date(day).getTime();
+  return members.filter(n=>(!field||!e.fieldPokemon||e.fieldPokemon[field]?.includes(n))&&
+   (!Object.hasOwn(e.announcedPokemon||{},n)||earliest>=Date.parse(e.announcedPokemon[n])));
  }
  function targets(events,day,field,number){return [...new Set(matching(events,day,field).flatMap(e=>eventMembers(e,day,field,number)))];}
  function periodText(event){if(!event.gameDayHours)return C.displayDate(event.start)+' 〜 '+C.displayDate(event.end);const end=new Date(Date.parse(event.end)+86400000).toISOString().slice(0,10);return C.displayDate(event.start)+' 4:00 〜 '+C.displayDate(end)+' 3:59';}
